@@ -1,76 +1,88 @@
-# HOP
+# HOffice
 
-**HOP is Open HWP**
+한컴오피스, Microsoft Office, LibreOffice 문서를 한곳에서 열고 편집하는 리눅스용 오피스입니다.
 
-HOP는 HWP/HWPX 문서를 보고 편집할 수 있는 오픈소스 macOS, Windows, Linux용 데스크탑 앱입니다.
+| 앱 | 하는 일 | 여는 형식 | 저장하는 형식 |
+| --- | --- | --- | --- |
+| **HOffice Writer** | 문서 | hwp hwpx hml · docx doc docm dotx dot rtf wps · odt ott fodt · txt html wpd epub | docx odt hwp hwpx doc rtf txt |
+| **HOffice Present** | 발표 | pptx ppt pptm ppsx pps potx pot · odp otp fodp · show* | pptx odp ppt |
+| **HOffice Matric** | 표 계산 | xlsx xls xlsm xlsb xltx · ods ots fods · csv tsv · cell* | xlsx ods xls csv |
+| **HOffice Design** | 도면 | drawio dio · odg otg fodg · vsdx vsd · svg cdr wmf emf | drawio odg |
 
-문서 파싱과 렌더링의 기반은 [rhwp](https://github.com/edwardkim/rhwp)를 사용합니다. HOP는 그 위에 얇게 껍데기를 씌운 앱입니다. rhwp가 제공하는 기능을 바탕으로 파일 열기, 저장, PDF 내보내기, 인쇄, 파일 연결 같은 OS 통합 기능을 제공합니다.
+모든 앱이 PDF로 내보냅니다. Writer는 HTML(한글 문서가 아니면 EPUB도), Matric은 HTML,
+Present와 Design은 PNG와 SVG로도 내보냅니다.
 
-![HOP editor](assets/screenshots/hop-editor.webp)
+\* 한쇼·한셀 파일은 안쪽 구조가 OOXML인 파일만 열 수 있습니다. 옛 이진 형식은 열지 못합니다.
 
-## 할 수 있는 일
+## 설치
 
-현재 HOP는 다음 흐름을 지원합니다.
+Debian 13, Ubuntu 24.04 이후처럼 Python 3.11과 WebKitGTK 4.1이 있는 배포판이 필요합니다.
+Word, Excel, PowerPoint, ODF 문서는 시스템에 설치된 LibreOffice가 처리합니다.
 
-* HWP/HWPX 문서 열기
-* HWP 문서 저장, 다른 이름으로 저장
-* PDF로 내보내기
-* 인쇄 다이얼로그 열기
-* 파일 드래그 앤 드롭으로 열기
-* `.hwp`, `.hwpx` 파일 연결
-* 여러 창에서 문서 열기
-* macOS Finder의 Quick Look 미리보기·썸네일
-* 글꼴·글자색 팔레트, 최근 사용한 색, 여러 쪽 모아 보기
-
-## 다운로드
-
-최신 릴리즈는 아래 링크에서 받을 수 있습니다.
-
-* [macOS Apple Silicon (.dmg)](https://github.com/golbin/hop/releases/latest/download/HOP-macos-arm64.dmg)
-* [macOS Intel (.dmg)](https://github.com/golbin/hop/releases/latest/download/HOP-macos-x64.dmg)
-* [Windows x64 (.msi)](https://github.com/golbin/hop/releases/latest/download/HOP-windows-x64.msi)
-* [Linux x64 (.deb, Ubuntu/Debian 계열 권장)](https://github.com/golbin/hop/releases/latest/download/HOP-linux-x64.deb)
-* [Linux x64 (.rpm, Fedora/openSUSE 계열)](https://github.com/golbin/hop/releases/latest/download/HOP-linux-x64.rpm)
-* [Linux x64 (AppImage, portable)](https://github.com/golbin/hop/releases/latest/download/HOP-linux-x64.AppImage)
-* [Linux arm64 (.deb, Ubuntu/Debian 계열)](https://github.com/golbin/hop/releases/latest/download/HOP-linux-arm64.deb)
-* [Arch Linux AUR (`hop-openhwp-bin`)](https://aur.archlinux.org/packages/hop-openhwp-bin)
-
-macOS 빌드는 signed/notarized `.dmg`입니다. Homebrew를 통해서 설치할 수도 있습니다. Homebrew 패키지는 [daeho-ro](https://github.com/daeho-ro)님이 올려주셨습니다.
-
-```sh
-brew install hop
+```bash
+sudo apt install ./build/hoffice_1.0.0_all.deb
 ```
 
-전체 릴리즈는 [GitHub Releases](https://github.com/golbin/hop/releases)에서 확인할 수 있습니다.
+관리자 권한 없이 현재 사용자에게만 설치할 수도 있습니다.
 
-## 설치 유의사항
-
-### Windows
-
-Windows 빌드는 아직 서명되지 않아 Edge나 Windows SmartScreen에서 "일반적으로 다운로드되지 않습니다" 또는 실행 경고가 뜰 수 있습니다. 다운로드 항목의 `...` 메뉴에서 `유지`를 선택한 뒤 다운로드할 수 있습니다.
-
-### Linux
-
-Linux에서는 배포판에 맞는 네이티브 패키지를 우선 사용해 주세요. arm64 Linux는 Ubuntu/Debian 계열 `.deb`를 먼저 지원합니다.
-
-0.5.2부터 AppImage는 시스템의 **WebKitGTK 4.1 런타임**을 우선 사용해 배포판의 입력기·그래픽 드라이버와 호환되도록 합니다. 시스템 런타임이 없으면 기존 번들 런타임으로 실행합니다. 한글 입력기 호환성 문제가 있다면 Ubuntu/Debian에서는 `sudo apt install libwebkit2gtk-4.1-0`으로 시스템 런타임을 준비해 주세요. AppImage와 KDE Wayland에서는 XWayland를 사용할 수 있을 때 X11을 기본으로 선택합니다. Wayland를 직접 사용하려면 `GDK_BACKEND=wayland`를 지정할 수 있습니다.
-
-Arch, CachyOS, EndeavourOS 계열은 AUR의 `hop-openhwp-bin` 패키지로 설치할 수 있습니다. 이 패키지는 [seunghun-kim](https://github.com/seunghun-kim)님이 올려주셨습니다.
-
-```sh
-yay -S hop-openhwp-bin
-# 또는
-paru -S hop-openhwp-bin
+```bash
+./build/HOffice-1.0.0/install.sh
 ```
 
-## 개발하기
+설치하지 않고 바로 실행하려면 다음과 같이 합니다.
 
-개발 환경 준비, 실행 명령, 프로젝트 구조, `rhwp`와의 관계는 [개발 문서](docs/DEVELOPMENT.md)에 정리해 두었습니다.
+```bash
+./build/HOffice-1.0.0/bin/hoffice
+```
 
-## Credits
+## 명령줄
 
-HOP는 [rhwp](https://github.com/edwardkim/rhwp)를 기반으로 합니다. HWP 엔진을 공개해 주신 개발자분께 감사드립니다.
+```bash
+hoffice 보고서.hwpx 예산.xlsx          # 형식에 맞는 앱으로 열기
+hoffice --app design                   # 새 도면
+hoffice --hwp                          # 새 한글 문서
+hoffice --convert pdf 보고서.hwp       # 창 없이 변환
+hoffice --convert docx --out 결과.docx 보고서.hwp
+```
 
-본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
+## 알아 둘 점
 
-License: MIT
+- **한글 ↔ Word 변환은 완전하지 않습니다.** 글자, 표, 그림, 기본 서식은 옮겨지지만 머리말,
+  각주, 개체 배치, 쪽 설정은 달라지거나 빠질 수 있습니다. 그래서 이 변환은 원본을 두고 사본을 만듭니다.
+- 한글 문서에서는 글자와 문단 서식, 표, 그림, 찾기·바꾸기를 편집합니다. 스타일, 도형, 각주, 머리말은
+  보여 주고 보존하지만 편집 기능은 아직 없습니다.
+- 슬라이드 쇼는 정지 화면입니다. 화면 전환과 애니메이션은 파일에 남지만 재생하지 않습니다.
+- Design은 draw.io의 기본 도형과 연결선을 읽습니다. 지원하지 않는 도형은 사각형으로 보이며,
+  저장하면 원래 도형 정보를 잃을 수 있습니다.
+- 인쇄는 PDF를 만들어 시스템의 PDF 보기로 넘깁니다.
+- 받은 문서의 매크로는 실행하지 않습니다.
+
+## 단축키
+
+| 키 | 동작 |
+| --- | --- |
+| Ctrl+N / O / S / Shift+S / P / W | 새로 만들기 / 열기 / 저장 / 다른 이름으로 / 인쇄 / 닫기 |
+| Ctrl+Z / Y | 실행 취소 / 다시 실행 |
+| Ctrl+C / X / V / Shift+V | 복사 / 잘라내기 / 붙여넣기 / 글자만 붙여넣기 |
+| Ctrl+F | 찾기·바꾸기 |
+| Ctrl+휠, Ctrl++ / − / 0 | 확대·축소 |
+| F5 / Shift+F5 | 처음부터 / 지금 슬라이드부터 쇼 (Present) |
+| Ctrl+D / G / Shift+G, 화살표 | 복제 / 묶기 / 풀기, 10px 이동 (Design) |
+
+## 개발
+
+```bash
+make run      # 소스에서 실행
+make test     # 시험 (make test ONLY=hwp 처럼 고를 수 있음)
+make build    # build/에 배포판 만들기
+```
+
+구조는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 기여 규칙은 [AGENTS.md](AGENTS.md)에 있습니다.
+
+## 라이선스
+
+GPL-3.0-or-later. 한글 문서 엔진 [rhwp](https://github.com/edwardkim/rhwp)와
+이 프로젝트의 출발점인 [HOP](https://github.com/golbin/hop)는 MIT 라이선스입니다.
+포함한 구성 요소는 [THIRD_PARTY.md](THIRD_PARTY.md)에 정리했습니다.
+
+본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.

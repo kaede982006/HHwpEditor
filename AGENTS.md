@@ -1,125 +1,36 @@
-# Repository Guidelines
+# HOffice 작업 지침
 
-## Overview
+HOffice는 한컴·MS·오픈 문서를 여는 리눅스용 오피스다. Python 3.11+, GTK 3, LibreOfficeKit, WebKitGTK를 쓴다.
+구조와 지켜야 하는 약속은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
 
-HOP is a Tauri 2 desktop app for opening, editing, saving, printing, and exporting HWP/HWPX documents on macOS, Windows, and Linux.
+## 하지 말 것
 
-Use `pnpm` only. Do not add npm or yarn lockfiles, commands, or workflow cache keys.
+- `hoffice/hwp/web/engine/`(rhwp 원본)을 고치지 않는다.
+- 문서 내용, 비밀번호, 토큰을 기록(log)하지 않는다.
+- 사용자가 분명히 요청하지 않으면 커밋, 버전 변경, 태그 이동, 강제 푸시, 이력 수정을 하지 않는다.
+- 관계없는 작업 트리 변경을 건드리지 않는다.
+- 재배포가 금지된 글꼴(한컴, Microsoft)을 넣지 않는다.
 
-Core stack:
+## 계획
 
-- Tauri 2, Rust, TypeScript
-- Vite and Vitest for the studio host
-- `third_party/rhwp` as the read-only upstream submodule
+작은 수정은 주변 코드를 읽고 바로 한다. 크거나 모호하거나 배포에 영향을 주는 일은 먼저 짧은 1-Pager
+(배경, 문제, 목표, 하지 않는 것, 제약, 구현, 검증, 되돌리는 방법)를 쓴다.
 
-## Project Structure
+## 코드
 
-```text
-apps/
-  desktop/       Tauri desktop shell and native Rust code
-  studio-host/   HOP overlay for upstream rhwp-studio
-third_party/
-  rhwp/          read-only upstream submodule
-assets/          icons, fonts, screenshots
-docs/            development, architecture, and release notes
-scripts/         maintenance scripts
-tests/           repository-level tests
-```
+- 고치기 전에 주변 코드를 읽는다. 숨은 동작보다 드러나는 코드를 쓴다.
+- 파일 접근과 엔진 호출 같은 부작용은 경계(`core/`, 보기 클래스)에 둔다.
+- 중복이 실제로 생겼을 때만 추상화한다.
+- 새 파일에는 `SPDX-License-Identifier: GPL-3.0-or-later`를 적는다.
+- 권장 크기: 파일 300줄, 함수 50줄, 매개변수 5개. 편집 화면(`canvas.py`)처럼 상태가 한데 묶인 파일은 넘을 수 있다.
 
-## Non-Negotiables
-
-- Keep `third_party/rhwp` read-only for HOP product work. Put HOP behavior in `apps/desktop` or `apps/studio-host`.
-- Preserve cross-platform behavior for macOS, Windows, and Linux. Avoid OS-specific path, shell, and filesystem assumptions.
-- Never log secrets, signing certificates, notarization credentials, tokens, or private document contents.
-- Do not move release tags, force-push, or rewrite history unless the user explicitly asks.
-- Leave unrelated dirty worktree changes untouched.
-
-## Planning
-
-Write a short Problem 1-Pager before coding when work is non-trivial, ambiguous, cross-platform, release-related, or touches upstream integration:
-
-- Background
-- Problem
-- Goal
-- Non-goals
-- Constraints
-- Implementation outline
-- Verification plan
-- Rollback or recovery notes, when release/build behavior is involved
-
-For small, obvious fixes, proceed after reading the relevant surrounding code.
-
-## Code Quality
-
-- Read the surrounding code before editing.
-- Prefer explicit, intention-revealing code over hidden magic.
-- Keep adapters thin: TypeScript UI should call clear bridge APIs; Rust should own native filesystem, document session, save/export/print, and OS integration behavior.
-- Keep side effects at boundary layers.
-- Use structured APIs for paths, JSON, TOML, YAML, and shell arguments instead of ad hoc string manipulation.
-- Avoid premature abstractions. Extract helpers only when duplication is real or behavior becomes hard to read.
-- Split long files and functions before they obscure behavior.
-- Handle paths, encodings, date/time, and process execution with platform differences in mind.
-
-Suggested limits:
-
-- File: 300 LOC
-- Function: 50 LOC
-- Parameters: 5
-- Cyclomatic complexity: 10
-
-If a change needs to exceed these limits, document why in the 1-Pager or split the implementation.
-
-## Upstream Boundary
-
-`third_party/rhwp` is vendor source. Update it through:
+## 검증
 
 ```bash
-pnpm upstream:update -- vX.Y.Z
+make test              # 전부
+make test ONLY=design  # 이름에 design이 든 시험만
+make build             # 배포판
 ```
 
-Always pass the intended stable release tag explicitly. Then run `pnpm upstream:verify` and the
-focused product checks; never update from a moving branch such as `main`.
-
-After an upstream update, check the submodule pointer, `apps/studio-host` alias/override compatibility, Rust native API compatibility, and HOP-specific file, print, window, and drag/drop flows.
-
-## Testing
-
-Use the most focused relevant verification first:
-
-```bash
-pnpm test
-pnpm run test:upstream
-pnpm run test:studio
-pnpm run test:desktop
-pnpm run clippy:desktop
-pnpm run build:studio
-pnpm --filter hop-desktop tauri build --debug --bundles app
-```
-
-For risky release, packaging, or cross-platform changes, identify which macOS, Windows, and Linux checks are needed before shipping.
-
-## Codex Desktop Note
-
-On macOS, `build:studio` or `vitest` can fail under Codex desktop because Codex may use its own signed Node binary, which can reject native bindings such as `rolldown`.
-
-If `which node` resolves to `/Applications/Codex.app/.../node`, prefer an external Node runtime before running Vite or Vitest. For example:
-
-```bash
-export PATH="$HOME/.nvm/versions/node/v24.4.1/bin:$PATH"
-pnpm run build:studio
-pnpm --filter @golbin/hop-studio-host exec vitest run src/core/tauri-bridge.test.ts
-```
-
-Use `which node` to confirm the external Node is selected.
-
-## GitHub Actions And Release
-
-- Workflows should use Node 24, Corepack, pnpm, and `pnpm install --frozen-lockfile`.
-- Keep Tauri action inputs aligned with the installed `tauri-apps/tauri-action` version.
-- Do not reintroduce npm native optional dependency workarounds after the pnpm migration.
-- Release asset names must stay stable for README download links and GitHub Releases.
-
-## Commit And PR
-
-Keep commits small and task-focused. Stage only files related to the current task. Summaries should mention behavior changes, release/build impact, upstream impact, and verification performed.
-Do not create commits or bump versions unless the user explicitly asks.
+시험은 화면 밖에 실제 창을 띄우므로 디스플레이와 LibreOffice가 필요하다. 입력, 저장, 창 닫기를
+고쳤다면 관련 시험을 여러 번 돌려 경쟁 상태가 없는지 본다.

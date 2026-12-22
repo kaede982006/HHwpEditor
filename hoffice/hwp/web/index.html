@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src hoffice: 'wasm-unsafe-eval'; connect-src hoffice:; style-src hoffice: 'unsafe-inline'; font-src hoffice: data:; img-src hoffice: data: blob:">
+<title>HOffice Writer</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<main id="pages"></main>
+<textarea id="input" autocomplete="off" spellcheck="false" aria-label="문서 입력"></textarea>
+<section id="print" aria-hidden="true"></section>
+<script type="module" src="main.js"></script>
+</body>
+</html>
