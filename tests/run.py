@@ -27,11 +27,16 @@ def discover(patterns):
 
 def run(name):
     # 시험이 중간에 죽어도 임시 파일이 남지 않게 폴더를 바깥에서 만들고 지운다.
-    with tempfile.TemporaryDirectory(prefix="hoffice-test-", ignore_cleanup_errors=True) as folder:
-        env = {**os.environ, "HOFFICE_TEST_LIMIT": str(_LIMIT), "TMPDIR": folder}
-        done = subprocess.run([sys.executable, str(_HERE / "one.py"), name], env=env, text=True,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
-    return name, done.returncode, done.stdout
+    with tempfile.TemporaryDirectory(prefix="hhwpeditor-test-", ignore_cleanup_errors=True) as folder:
+        env = {**os.environ, "HHWPEDITOR_TEST_LIMIT": str(_LIMIT), "TMPDIR": folder}
+        log = Path(folder) / "log"
+        with log.open("wb") as output:
+            process = subprocess.Popen([sys.executable, str(_HERE / "one.py"), name], env=env, stdout=output,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+            status = process.wait()
+        # 시험이 멎으면 띄운 WebKit 프로세스가 남는다. 같은 세션의 프로세스를 모두 끝낸다.
+        subprocess.run(["pkill", "-KILL", "-s", str(process.pid)], check=False)
+        return name, status, log.read_text("utf-8", "replace")
 
 
 def main(patterns):

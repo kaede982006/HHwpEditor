@@ -15,34 +15,32 @@ import desktop
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 sys.path.insert(0, str(ROOT))
-from hoffice import __version__ as VERSION  # noqa: E402
+from hhwpeditor import __version__ as VERSION  # noqa: E402
 
-NAME = f"HOffice-{VERSION}"
+NAME = f"HHwpEditor-{VERSION}"
 _DOCS = ("LICENSE", "README.md", "THIRD_PARTY.md")
-_DEPENDS = ("python3 (>= 3.11)", "python3-gi", "python3-gi-cairo", "gir1.2-gtk-3.0",
-            "gir1.2-webkit2-4.1", "libreoffice-writer", "libreoffice-calc",
-            "libreoffice-impress", "libreoffice-draw")
-_CONTROL = f"""Package: hoffice
+_DEPENDS = ("python3 (>= 3.11)", "python3-gi", "gir1.2-gtk-3.0", "gir1.2-webkit2-4.1", "gir1.2-soup-3.0",
+            "fontconfig")
+_CONTROL = f"""Package: hhwpeditor
 Version: {VERSION}
 Section: editors
 Priority: optional
 Architecture: all
-Maintainer: HOffice contributors <hoffice@localhost>
+Maintainer: HHwpEditor contributors <hhwpeditor@localhost>
 Installed-Size: {{size}}
 Depends: {', '.join(_DEPENDS)}
-Recommends: libreoffice-l10n-ko, libreoffice-math, fonts-noto-cjk
-Description: Office suite for Hancom, Microsoft and open document formats
- HOffice opens and edits HWP/HWPX, Microsoft Office, OpenDocument and
- draw.io files. It contains HOffice Writer (documents), HOffice Present
- (slides), HOffice Matric (spreadsheets) and HOffice Design (diagrams).
+Recommends: fonts-noto-cjk
+Description: Editor for Hangul (HWP/HWPX) documents
+ HHwpEditor opens, edits, prints and saves HWP and HWPX files. It runs
+ the HOP editing screen and the rhwp engine in a GTK window.
 """
 _POSTINST = """#!/bin/sh
 set -e
-if [ "$1" = configure ]; then python3 -m compileall -q /usr/lib/hoffice || true; fi
+if [ "$1" = configure ]; then python3 -m compileall -q /usr/lib/hhwpeditor || true; fi
 """
 _PRERM = """#!/bin/sh
 set -e
-find /usr/lib/hoffice -name __pycache__ -type d -prune -exec rm -rf {} +
+find /usr/lib/hhwpeditor -name __pycache__ -type d -prune -exec rm -rf {} +
 """
 
 
@@ -55,19 +53,17 @@ def write(path, text, mode=0o644):
 def stage(prefix):
     """bin, lib, share 구조로 파일을 놓는다. 세 배포판이 같은 구조를 쓴다."""
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
-    library = prefix / "lib" / "hoffice"
-    shutil.copytree(ROOT / "hoffice", library / "hoffice", ignore=ignore)
+    library = prefix / "lib" / "hhwpeditor"
+    shutil.copytree(ROOT / "hhwpeditor", library / "hhwpeditor", ignore=ignore)
     shutil.copytree(ROOT / "data", library / "data")
-    write(prefix / "bin" / "hoffice", (ROOT / "packaging/launcher.sh").read_text("utf-8"), 0o755)
+    write(prefix / "bin" / "hhwpeditor", (ROOT / "packaging/launcher.sh").read_text("utf-8"), 0o755)
     share = prefix / "share"
-    for name, text in desktop.entries():
-        write(share / "applications" / name, text)
-    write(share / "mime/packages/hoffice.xml", desktop.mime_xml())
+    write(share / "applications/hhwpeditor.desktop", desktop.entry())
+    write(share / "mime/packages/hhwpeditor.xml", desktop.mime_xml())
     icons = share / "icons/hicolor/scalable/apps"
     icons.mkdir(parents=True)
-    for icon in (ROOT / "data/icons").glob("*.svg"):
-        shutil.copy(icon, icons)
-    documents = share / "doc/hoffice"
+    shutil.copy(ROOT / "data/icons/hhwpeditor.svg", icons)
+    documents = share / "doc/hhwpeditor"
     documents.mkdir(parents=True)
     for name in _DOCS:
         shutil.copy(ROOT / name, documents)
@@ -94,15 +90,15 @@ def portable():
 
 
 def debian():
-    target = BUILD / f"hoffice_{VERSION}_all.deb"
-    with tempfile.TemporaryDirectory(prefix="hoffice-deb-") as folder:
+    target = BUILD / f"hhwpeditor_{VERSION}_all.deb"
+    with tempfile.TemporaryDirectory(prefix="hhwpeditor-deb-") as folder:
         root = Path(folder) / "root"
         root.mkdir(mode=0o755)
         stage(root / "usr")
-        copyright_text = ("HOffice\nCopyright 2026 HOffice contributors\nLicense: GPL-3.0-or-later\n"
+        copyright_text = ("HHwpEditor\nCopyright 2026 HHwpEditor contributors\nLicense: GPL-3.0-or-later\n"
                           "On Debian systems, see /usr/share/common-licenses/GPL-3.\n\n")
-        write(root / "usr/share/doc/hoffice/copyright", copyright_text + (ROOT / "THIRD_PARTY.md").read_text("utf-8"))
-        (root / "usr/share/doc/hoffice/LICENSE").unlink()
+        write(root / "usr/share/doc/hhwpeditor/copyright", copyright_text + (ROOT / "THIRD_PARTY.md").read_text("utf-8"))
+        (root / "usr/share/doc/hhwpeditor/LICENSE").unlink()
         size = sum(f.stat().st_size for f in root.rglob("*") if f.is_file()) // 1024
         write(root / "DEBIAN/control", _CONTROL.format(size=size))
         write(root / "DEBIAN/postinst", _POSTINST, 0o755)

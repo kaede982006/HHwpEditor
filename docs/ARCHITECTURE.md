@@ -1,53 +1,65 @@
-# HOffice 구조
+# HHwpEditor 구조
 
 ## 1-Pager
 
-- **배경**: HOP는 HWP/HWPX만 여는 앱이었다. 한컴·MS·오픈 문서를 모두 다루려면 문서 엔진이 더 필요하다.
-- **문제**: DOCX, XLSX, PPTX, ODF 엔진을 새로 만드는 것은 현실적이지 않다. 이미 검증된 엔진을 편집 화면에 붙여야 한다.
-- **목표**: 네 앱이 한 가지 조작 방식을 쓰고, 각 형식은 그 형식을 가장 잘 아는 엔진이 맡는다.
-- **하지 않는 것**: 새 OOXML/ODF 엔진, 매크로 실행, 공동 편집, macOS·Windows 지원.
-- **제약**: 표준 배포판 패키지만으로 실행되고, 문서를 외부로 보내지 않는다.
-- **검증**: `make test`가 실제 창과 실제 파일로 형식 변환과 편집을 확인한다.
+- **배경**: 이 프로젝트는 HOP에서 출발해 네 가지 앱을 담은 HOffice가 되었다.
+- **문제**: 범위가 넓어 LibreOffice와 draw.io에 크게 기댔고, 정작 한글 문서 편집기는 HOP보다 기능이 적었다.
+- **목표**: 한글 문서만 다룬다. HOP의 편집 화면 전체(메뉴, 도구 모음, 대화 상자)를 쓴다.
+- **하지 않는 것**: Word·Excel·PowerPoint·도면 지원, 자체 HWP 엔진, 자동 업데이트, macOS·Windows 지원.
+- **제약**: 배포판의 WebKitGTK만으로 돌아야 하고(Rust, Tauri, Node.js 불필요), 문서를 외부로 보내지 않는다.
+- **구현**: HOP의 화면을 되도록 그대로 두고, Tauri와 Rust가 하던 일만 GTK/파이썬으로 바꾼다.
+- **검증**: `make test`가 실제 WebKit 창에서 쓰기, 저장, 다시 열기, PDF, 닫기를 확인한다. `make studio`는 HOP의 단위 시험도 돌린다.
+- **되돌리는 방법**: 문서 파일 형식은 그대로이므로 이전 커밋으로 돌아가면 된다.
 
-## 엔진 세 개
-
-| 엔진 | 맡는 문서 | 붙이는 방법 |
-| --- | --- | --- |
-| LibreOfficeKit | docx, xlsx, pptx, odf, vsdx, svg 등 | `core/lok_ffi.py`가 C ABI를 ctypes로 부른다. 타일을 cairo로 그린다 |
-| rhwp (WebAssembly) | hwp, hwpx, hml | `hwp/view.py`의 WebKit 창에서 `hwp/web/`의 편집기가 부른다 |
-| HOffice 도면 엔진 | drawio | `design/`. cairo와 Pango로 직접 그린다 |
-
-HOP는 Tauri(Rust, TypeScript) 앱이었다. HOffice는 LibreOfficeKit과 GTK를 같은 프로세스에서 쓰려고
-Python으로 새로 만들었고, HOP에서는 rhwp 엔진, 글꼴, 글꼴 대응표를 가져왔다.
-
-## 폴더
+## 구성
 
 ```text
-hoffice/
-  __main__.py   명령줄 진입점       batch.py     창 없는 변환
-  formats.py    확장자와 앱 대응표
-  core/         LibreOfficeKit 연결, 전용 프로필, CSV 판별, 설정
-  ui/           창, 리본, 편집 화면, 대화 상자 (앱 공통)
-  apps/         Writer, Present, Matric 창
-  hwp/          한글 문서 보기와 웹 편집기, 형식 변환
-  design/       도면 모델, 도형, 경로, 그리기, draw.io 형식, 편집 화면
-data/           스타일, 아이콘, 글꼴
-packaging/      배포판 만들기
-tests/          시험
+studio/                 편집 화면의 소스 (TypeScript, HOP의 studio-host)
+  overrides.json        rhwp-studio 가운데 HOP이 바꿔 끼우는 모듈 목록
+  third_party/rhwp      rhwp 원본. make studio가 받아 오며 저장소에는 없다
+hhwpeditor/
+  __main__.py, app.py   명령줄, 앱(문서마다 창 하나, 두 번째 실행은 떠 있는 앱에 문서를 넘김)
+  batch.py              창 없는 변환 (--convert)
+  core/                 설정, 문서의 저장 상태, 파일 쓰기, 글꼴 목록
+  ui/webview.py         WebKit 보기와 hhwp:// 주소
+  ui/native.js          화면이 부르는 Tauri API를 /ipc/ 요청으로 바꾼다
+  ui/commands.py        /ipc/ 명령 처리
+  ui/window.py, dialogs.py, printing.py
+  web/                  studio/의 빌드 결과. 손으로 고치지 않는다
+data/engine, data/fonts rhwp WebAssembly 엔진, 글꼴
+packaging/              배포판과 편집 화면 빌드
 ```
+
+화면이 `invoke("이름", 인자)`를 부르면 `native.js`가 `hhwp://app/ipc/이름`에 요청하고, `Commands.run`이 답한다.
+파일 내용은 JSON이 아니라 요청과 응답의 본문으로 오간다. 앱이 화면에 알릴 일은 `hhwpEmit`으로 보낸다.
+
+## HOP에서 달라진 것
+
+| 일 | HOP | HHwpEditor |
+| --- | --- | --- |
+| 파일, 창, 대화 상자 | Tauri(Rust) | `ui/commands.py`, `ui/window.py`, `ui/dialogs.py` |
+| 저장할 내용 검증, 최근 문서 미리보기 | Rust의 rhwp | 화면의 WebAssembly (`studio/src/core/engine-check.ts`) |
+| PDF | Rust가 SVG를 변환 | WebKit이 인쇄용 쪽을 PDF로 인쇄 (`ui/printing.py`) |
+| HWPX 저장 | 지원하지 않음 | 지원. 담지 못하는 항목이 있으면 먼저 묻는다 |
+| HML 열기, `--convert` | 없음 | 있음 (`studio/src/host/convert.ts`) |
+| 큰 창에서 인쇄 | 빈 쪽이 하나 더 나옴 | 고침 (`studio/src/ui/print-dialog.ts`) |
 
 ## 지켜야 하는 약속
 
-- **창 하나가 프로세스 하나다.** 한 문서가 멈추거나 죽어도 다른 문서는 안전하다. 새 창은 `ui/launch.py`의 `spawn`으로 띄운다.
-- **보기는 `DocView`를 따른다.** 창과 리본은 엔진을 모르고 `execute`, `save`, `find` 같은 공통 메서드만 부른다.
-- **LibreOffice 콜백은 다른 스레드에서 온다.** `core/engine.py`의 `_Mailbox`가 메인 루프로 옮긴다. 콜백에서 위젯을 직접 만지지 않는다.
-- **열기와 저장은 작업 스레드에서 한다.** 엔진이 암호나 확인 창을 띄우면 메인 루프가 그려야 하므로, 메인 루프에서 기다리면 멈춘다.
-- **`Batch=true`는 변환 프로세스에서만 쓴다.** 이 설정은 엔진 전체에 남아 이후의 대화 상자까지 막는다. 그래서 CSV는 다른 프로세스에서 ODS로 바꾼 뒤 연다.
-- **엔진 프로필은 실행마다 새로 만든다.** 매크로와 외부 링크 갱신을 끄며, 사용자의 LibreOffice 설정을 건드리지 않는다.
-- **HOffice가 직접 쓰는 파일(hwp, hwpx, drawio)은 `write_atomically`로 바꿔치기한다.** 저장 도중 멈춰도 원본이 남는다.
-- **한글 문서 화면은 네트워크와 다른 주소로 이동할 수 없다.** 리소스는 `hoffice://` 주소로만 준다.
+- **원본은 마지막에 한 번에 바꾼다.** 화면이 내보낸 바이트를 엔진으로 다시 읽어 보고, 창 전용 임시 폴더에 받은 뒤
+  `write_atomically`로 바꿔치기한다. 저장 도중 멈춰도 원본이 남는다.
+- **밖에서 바뀐 파일을 말없이 덮어쓰지 않는다.** `core/documents.py`가 마지막으로 읽거나 쓴 내용과 비교한다.
+- **화면은 정해 준 파일만 읽고 쓴다.** 읽기는 사용자가 연 한글 문서, 쓰기는 임시 폴더로 막는다. 새 명령도 이 경계를 지킨다.
+- **화면은 네트워크에 나가지 못한다.** 모든 것을 `hhwp://`로 주고 CSP로 바깥 주소를 막는다.
+- **보기는 창에 보인 뒤에 불러온다.** 숨은 상태로 불러오면 화면 크기를 0으로 알고 배율을 잘못 잡는다.
+- **창을 닫을지는 화면이 정한다.** 앱은 `tauri://close-requested`만 보내고, 화면이 저장 여부를 물은 뒤 `destroy_current_window`를 부른다.
+
+## 편집 화면 고치기
+
+`studio/src/`를 고치고 `make studio`를 돌린다. 형식 검사와 단위 시험을 통과해야 `hhwpeditor/web/`이 바뀐다.
+소스와 빌드 결과를 함께 커밋한다.
 
 ## rhwp 갱신
 
-`hoffice/hwp/web/engine/`은 고치지 않는다. 새 안정 태그의 파일로 바꾼 다음 `PROVENANCE.json`의
-버전, 커밋, SHA-256을 맞추고 `make test ONLY=hwp`를 돌린다.
+rhwp의 새 태그에 맞춰 `data/engine/rhwp_bg.wasm`, `studio/vendor/rhwp-core/`, `data/engine/PROVENANCE.json`의
+버전·커밋·SHA-256을 함께 바꾸고 `studio/third_party/rhwp`를 지운 다음 `make studio`와 `make test`를 돌린다.

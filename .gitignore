@@ -7,3 +7,5 @@ __pycache__/
 .DS_Store
 .claude/
 .env
+/studio/node_modules/
+/studio/third_party/
