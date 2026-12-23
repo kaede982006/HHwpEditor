@@ -124,6 +124,19 @@ describe('local fonts', () => {
     expect(invokeMock).toHaveBeenCalledTimes(2);
   });
 
+  it('draws text with an installed font instead of a substitute', async () => {
+    (globalThis as { window?: unknown }).window = { __TAURI_INTERNALS__: {} };
+    invokeMock.mockResolvedValue([{
+      family: '조선신명조', postScriptName: 'ChosunSm', style: 'normal',
+      sourceKind: 'system-installed', path: '/usr/share/fonts/ChosunSm.TTF',
+    }]);
+    const { substituteCssFontFamily } = await import('@upstream/core/font-substitution');
+    expect(substituteCssFontFamily('10px "조선신명조"')).not.toContain('조선신명조');
+    await (await import('./local-fonts')).detectLocalFonts();
+    expect(substituteCssFontFamily('10px "조선신명조"')).toMatch(/^10px "조선신명조"/);
+    expect(substituteCssFontFamily('10px "없는명조"')).not.toContain('없는명조');
+  });
+
   it('returns an empty cached list before detection', async () => {
     const { getLocalFonts } = await import('./local-fonts');
 

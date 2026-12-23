@@ -1,12 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import { resolve } from 'node:path';
-import { createHopOverrides } from './hop-overrides.ts';
+import { createHopOverrides, useHopLocalFonts } from './hop-overrides.ts';
 
 const upstreamSrc = resolve(import.meta.dirname, 'third_party/rhwp/rhwp-studio/src');
 const hopSrc = resolve(import.meta.dirname, 'src');
 const rhwpWasmModule = resolve(import.meta.dirname, 'vendor/rhwp-core/rhwp.js');
 
 export default defineConfig({
+  plugins: [useHopLocalFonts(upstreamSrc, hopSrc)],
   test: {
     environment: 'node',
     globals: true,

@@ -2,7 +2,7 @@ import { defineConfig, normalizePath } from 'vite';
 import { dirname, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import { createHopOverrides } from './hop-overrides.ts';
+import { createHopOverrides, useHopLocalFonts } from './hop-overrides.ts';
 
 const version = /__version__ = "([^"]+)"/.exec(
   readFileSync(resolve(import.meta.dirname, '../hhwpeditor/__init__.py'), 'utf-8'),
@@ -29,7 +29,7 @@ function engineFromApp(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [engineFromApp()],
+  plugins: [engineFromApp(), useHopLocalFonts(upstreamSrc, hopSrc)],
   build: { outDir: '../hhwpeditor/web', emptyOutDir: true, chunkSizeWarningLimit: 3000 },
   define: {
     __APP_VERSION__: JSON.stringify(rhwpWasmPackage.version),

@@ -9,12 +9,8 @@ import type { DocumentInfo } from '@/upstream/core';
 import { createDesktopDocument, setupDesktopEvents } from '@/core/desktop-events';
 import { detectDesktopPlatform, hasPrimaryModifier, hydrateDesktopPlatform } from '@/core/platform';
 import { CanvasView, Ruler } from '@/upstream/view';
-import {
-  CellSelectionRenderer,
-  InputHandler,
-  TableObjectRenderer,
-  TableResizeRenderer,
-} from '@/upstream/editor';
+import { CellSelectionRenderer, TableObjectRenderer, TableResizeRenderer } from '@/upstream/editor';
+import { InputHandler } from './host/input-handler';
 import { Toolbar } from '@/ui/toolbar';
 import { CommandPalette, ContextMenu, MenuBar, MODAL_DIALOG_CLOSED_EVENT, initStyleToolbarOverflow } from '@/upstream/ui';
 import { loadWebFonts } from '@/core/font-loader';

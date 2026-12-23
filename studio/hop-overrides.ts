@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
+import { normalizePath, type Plugin } from 'vite';
 
 type OverrideStrategy = 'extension' | 'fork' | 'contribution';
 
@@ -27,6 +28,22 @@ export function createHopOverrides(hopSrc: string) {
     find: specifier ?? `@/${id}`,
     replacement: resolve(hopSrc, id),
   }));
+}
+
+/**
+ * rhwp의 글꼴 치환 코드도 HOP이 찾은 설치 글꼴 목록을 보게 한다. 그 코드는 별칭(`@/`)이 아니라 상대 경로로
+ * 원본 local-fonts를 불러와서, 그대로 두면 설치된 글꼴을 모두 없는 글꼴로 알고 다른 글꼴로 그린다.
+ */
+export function useHopLocalFonts(upstreamSrc: string, hopSrc: string): Plugin {
+  const importers = new Set([normalizePath(resolve(upstreamSrc, 'core/font-substitution.ts'))]);
+  return {
+    name: 'use-hop-local-fonts',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source !== './local-fonts.ts' || !importer || !importers.has(normalizePath(importer))) return null;
+      return normalizePath(resolve(hopSrc, 'core/local-fonts.ts'));
+    },
+  };
 }
 
 function validateManifest(candidate: OverrideManifest): void {

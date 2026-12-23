@@ -18,6 +18,7 @@ export interface LocalFontEntry {
 }
 
 let cachedFontEntries: LocalFontEntry[] | null = null;
+let fontLookup: { entries: LocalFontEntry[] | null; byName: Map<string, LocalFontEntry> } | null = null;
 let detectedAt: string | null = null;
 let lastError: string | null = null;
 interface DesktopFontFaceState {
@@ -76,15 +77,29 @@ export function getDetectedDesktopFonts(): string[] {
 }
 
 export function resolveDesktopFont(fontName: string): LocalFontRecord | null {
-  const normalized = normalizeFontName(fontName);
-  const entries = cachedFontEntries ?? [];
-  const postscriptMatch = entries.find((entry) => normalizeFontName(entry.postScriptName) === normalized);
-  if (postscriptMatch) return toLocalFontRecord(postscriptMatch);
+  const entry = desktopFontLookup().get(normalizeFontName(fontName));
+  return entry ? toLocalFontRecord(entry) : null;
+}
 
-  const familyMatches = entries.filter((entry) => normalizeFontName(entry.family) === normalized);
-  if (familyMatches.length === 1) return toLocalFontRecord(familyMatches[0]);
-  const regularMatch = familyMatches.find((entry) => /^(normal|regular|roman|book)$/i.test(entry.style));
-  return regularMatch ? toLocalFontRecord(regularMatch) : null;
+/** 쪽을 그릴 때마다 글꼴 이름을 찾으므로 목록이 바뀔 때만 색인을 새로 만든다. PostScript 이름이 family보다 먼저다. */
+function desktopFontLookup(): ReadonlyMap<string, LocalFontEntry> {
+  if (fontLookup?.entries === cachedFontEntries) return fontLookup.byName;
+  const families = new Map<string, LocalFontEntry[]>();
+  const byName = new Map<string, LocalFontEntry>();
+  for (const entry of cachedFontEntries ?? []) {
+    const family = normalizeFontName(entry.family);
+    families.set(family, [...(families.get(family) ?? []), entry]);
+    const postScriptName = normalizeFontName(entry.postScriptName);
+    if (!byName.has(postScriptName)) byName.set(postScriptName, entry);
+  }
+  for (const [family, matches] of families) {
+    const match = matches.length === 1
+      ? matches[0]
+      : matches.find((entry) => /^(normal|regular|roman|book)$/i.test(entry.style));
+    if (match && !byName.has(family)) byName.set(family, match);
+  }
+  fontLookup = { entries: cachedFontEntries, byName };
+  return byName;
 }
 
 export async function loadDesktopFontBytesFor(

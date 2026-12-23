@@ -43,6 +43,8 @@ packaging/              배포판과 편집 화면 빌드
 | HWPX 저장 | 지원하지 않음 | 지원. 담지 못하는 항목이 있으면 먼저 묻는다 |
 | HML 열기, `--convert` | 없음 | 있음 (`studio/src/host/convert.ts`) |
 | 큰 창에서 인쇄 | 빈 쪽이 하나 더 나옴 | 고침 (`studio/src/ui/print-dialog.ts`) |
+| 설치된 글꼴 | 목록에는 나오지만 화면은 대체 글꼴로 그림 | 설치된 글꼴로 그림 (`studio/hop-overrides.ts`의 `useHopLocalFonts`) |
+| 글꼴을 고르고 한글 쓰기 | 음절이 완성되면 원래 글꼴로 돌아감 | 고른 글꼴 유지 (`studio/src/host/input-handler.ts`) |
 
 ## 지켜야 하는 약속
 

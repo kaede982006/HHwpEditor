@@ -26,6 +26,25 @@ t.dispatchEvent(new CompositionEvent('compositionend', {data: '한'}));
 """
 
 
+# 화면에 그린 글자마다 실제로 쓴 첫 글꼴을 모은다.
+_WATCH_FONTS = """
+window.drawnFonts = {};
+const draw = CanvasRenderingContext2D.prototype.fillText;
+CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+  drawnFonts[text] = this.font.split('px ')[1].split(',')[0].replace(/"/g, '').replace('__rhwp_ttf__', '');
+  return draw.call(this, text, ...rest);
+};
+"""
+_PICK_INSTALLED_FONT = """
+const select = document.querySelector('#font-name');
+const option = select.querySelector('optgroup[data-hop-font-group="local"] option');
+if (!option) return null;
+select.value = option.value;
+select.dispatchEvent(new Event('change', {bubbles: true}));
+return option.value;
+"""
+
+
 class EditorTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(prefix="hhwpeditor-test-"))
@@ -91,6 +110,23 @@ class EditorTest(unittest.TestCase):
         editor.js(_COMPOSE)
         pump(0.3)
         self.assertEqual(self.body(editor), "한")
+
+    def test_installed_font_stays_while_typing_korean(self):
+        editor = self.open()
+        editor.js(_WATCH_FONTS)
+        editor.new_document()
+        font = editor.js(_PICK_INSTALLED_FONT)
+        if not font:
+            self.skipTest("설치된 글꼴이 없습니다")
+        pump(0.5)
+        editor.js(_COMPOSE)
+        pump(0.3)
+        self.assertEqual(editor.js("return [document.querySelector('#font-name').value, drawnFonts['한']]"), [font, font])
+        path = self.dir / "글꼴.hwpx"
+        editor.save_path = str(path)
+        editor.command("file:save-as")
+        editor.wait_status("저장 완료")
+        self.assertEqual(self.open(path).js("return document.querySelector('#font-name').value"), font)
 
     def test_pdf_has_one_page(self):
         editor, _path = self.written()
